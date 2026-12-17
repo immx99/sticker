@@ -1,0 +1,12 @@
+<html>
+   <input type="file" id="folderInput" webkitdirectory directory multiple />
+
+   <script>
+      document.getElementById("folderInput").addEventListener("change", (event) => {
+         const files = event.target.files;
+         for (const file of files) {
+            console.log(file.name); // Menampilkan nama file
+         }
+      });
+   </script>
+</html>

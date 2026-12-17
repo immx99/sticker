@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="id">
+   <head>
+      <meta charset="UTF-8" />
+      <title>Cek Koordinat & Warna Pixel</title>
+      <style>
+         canvas {
+            border: 1px solid #333;
+            cursor: crosshair;
+         }
+         #info {
+            font-family: monospace;
+            margin-top: 10px;
+            font-size: 16px;
+         }
+      </style>
+   </head>
+   <body>
+      <canvas id="kanvas"></canvas>
+      <div id="info">Klik bagian mana saja pada gambar untuk melihat data pixel...</div>
+
+      <script>
+         const canvas = document.getElementById("kanvas");
+         const ctx = canvas.getContext("2d", { willReadFrequently: true });
+         const info = document.getElementById("info");
+
+         const img = new Image();
+         img.src = "RC/rc1.jpeg"; // Ganti dengan nama/path gambar kamu
+
+         img.onload = () => {
+            // Sesuaikan ukuran canvas dengan ukuran asli gambar (misal: 714x449)
+            canvas.width = img.width;
+            canvas.height = img.height;
+            ctx.drawImage(img, 0, 0);
+         };
+
+         canvas.addEventListener("click", (e) => {
+            // 1. Mendapatkan koordinat X dan Y yang presisi
+            const rect = canvas.getBoundingClientRect();
+            const x = Math.floor(e.clientX - rect.left);
+            const y = Math.floor(e.clientY - rect.top);
+
+            // 2. Mendapatkan data warna RGBA pada pixel tersebut
+            const pixel = ctx.getImageData(x, y, 1, 1).data;
+            const r = pixel[0];
+            const g = pixel[1];
+            const b = pixel[2];
+            const a = (pixel[3] / 255).toFixed(2);
+
+            // Konversi RGB ke HEX
+            const hex =
+               "#" +
+               [r, g, b]
+                  .map((v) => v.toString(16).padStart(2, "0"))
+                  .join("")
+                  .toUpperCase();
+
+            info.innerHTML = `
+        <strong>Koordinat:</strong> X = ${x}, Y = ${y} <br>
+        <strong>RGB:</strong> rgb(${r}, ${g}, ${b}) | <strong>Alpha:</strong> ${a} <br>
+        <strong>HEX:</strong> ${hex} <span style="display:inline-block;width:14px;height:14px;background:${hex};border:1px solid #000;vertical-align:middle;"></span>
+      `;
+         });
+      </script>
+   </body>
+</html>

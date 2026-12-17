@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="id">
+   <head>
+      <meta charset="UTF-8" />
+      <title>Cari Koordinat Warna Pixel</title>
+      <style>
+         body {
+            font-family: sans-serif;
+         }
+         canvas {
+            border: 1px solid #333;
+            margin-top: 10px;
+            max-width: 100%;
+         }
+         .kontrol {
+            margin-bottom: 10px;
+         }
+      </style>
+   </head>
+   <body>
+      <div class="kontrol">
+         <label>Warna Target: <input type="color" id="warnaTarget" value="#6D6960" /></label>
+         <label style="margin-left: 15px"
+            >Toleransi: <input type="number" id="toleransi" value="15" min="0" max="255" style="width: 60px"
+         /></label>
+         <button id="btnCari">Cari Koordinat</button>
+      </div>
+
+      <div id="hasil">Menunggu gambar dimuat...</div>
+      <canvas id="kanvas"></canvas>
+
+      <script>
+         const canvas = document.getElementById("kanvas");
+         const ctx = canvas.getContext("2d", { willReadFrequently: true });
+         const hasil = document.getElementById("hasil");
+
+         const img = new Image();
+         img.src = "GAMBAR/gambar2.png"; // Ganti dengan path gambar kamu
+
+         img.onload = () => {
+            canvas.width = img.width;
+            canvas.height = img.height;
+            ctx.drawImage(img, 0, 0);
+            hasil.textContent = `Gambar siap (${img.width} x ${img.height} px). Pilih warna lalu klik "Cari Koordinat".`;
+         };
+
+         function hexToRgb(hex) {
+            const bersih = hex.replace("#", "");
+            return {
+               r: parseInt(bersih.substring(0, 2), 16),
+               g: parseInt(bersih.substring(2, 4), 16),
+               b: parseInt(bersih.substring(4, 6), 16),
+            };
+         }
+
+         document.getElementById("btnCari").addEventListener("click", () => {
+            // Gambar ulang agar tanda merah dari pencarian sebelumnya bersih
+            ctx.drawImage(img, 0, 0);
+
+            const target = hexToRgb(document.getElementById("warnaTarget").value);
+            const tol = parseInt(document.getElementById("toleransi").value, 10) || 0;
+
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imgData.data; // Array 1D: [R, G, B, A, R, G, B, A, ...]
+            const titikDitemukan = [];
+            const titikKiri = [];
+            const titikKanan = [];
+            xkiriprev = 800;
+            xkananprev = 0;
+            for (let y = 0; y < canvas.height; y++) {
+               for (let x = 0; x < canvas.width; x++) {
+                  const idx = (y * canvas.width + x) * 4;
+                  const r = data[idx];
+                  const g = data[idx + 1];
+                  const b = data[idx + 2];
+                  const a = data[idx + 3];
+
+                  // Abaikan pixel transparan
+                  if (a === 0) continue;
+                  if (x < 5 || x > 700) {
+                     if (
+                        Math.abs(r - target.r) <= tol &&
+                        Math.abs(g - target.g) <= tol &&
+                        Math.abs(b - target.b) <= tol
+                     ) {
+                        titikDitemukan.push({ x, y });
+                        if (x < xkiriprev) {
+                           titikKiri.push({ x, y });
+                           xkiriprev = x;
+                           ykiriprev = y;
+                        } else {
+                           titikKiri.push({ xkiriprev, ykiriprev });
+                        }
+                        if (x > xkananprev) {
+                           titikKanan.push({ x, y });
+                           xkananprev = x;
+                           ykananprev = y;
+                        } else {
+                           titikKanan.push({ xkananprev, ykananprev });
+                        }
+                     }
+                  }
+               }
+            }
+            console.log("Xkiri,Ykiri =" + xkiriprev + "," + ykiriprev);
+            console.log("Xkanan,Ykanan= " + xkananprev + "," + ykananprev);
+            hasil.textContent =
+               `Ditemukan ${titikDitemukan.length} pixel cocok. Contoh 5 koordinat pertama: ` +
+               titikDitemukan
+                  .slice(0, 500)
+                  .map((p) => `(${p.x}, ${p.y})`)
+                  .join(", ");
+
+            // Tandai titik yang ditemukan dengan lingkaran hijau kecil
+            ctx.strokeStyle = "#00FF00";
+            ctx.lineWidth = 1;
+            for (let i = 0; i < titikDitemukan.length; i += 5) {
+               // Lompat agar tidak terlalu padat
+               const p = titikDitemukan[i];
+               ctx.beginPath();
+               ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+               ctx.stroke();
+            }
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.moveTo(xkiriprev, ykiriprev);
+            ctx.lineTo(xkananprev, ykananprev);
+            ctx.stroke();
+         });
+
+         function getExtremePointsX(ctx, width, height) {
+            const imgData = ctx.getImageData(0, 0, width, height).data;
+            let minPoint = null; // { x, y }
+            let maxPoint = null; // { x, y }
+
+            for (let y = 0; y < height; y++) {
+               for (let x = 0; x < width; x++) {
+                  const idx = (y * width + x) * 4;
+                  const alpha = imgData[idx + 3]; // Ganti dengan kondisi warna jika perlu
+
+                  if (alpha > 0) {
+                     if (!minPoint || x < minPoint.x) {
+                        minPoint = { x, y };
+                     }
+                     if (!maxPoint || x > maxPoint.x) {
+                        maxPoint = { x, y };
+                     }
+                  }
+               }
+            }
+
+            return { minPoint, maxPoint };
+         }
+      </script>
+   </body>
+</html>
