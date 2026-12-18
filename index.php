@@ -2,30 +2,58 @@
 if (empty(session_id()) || !isset($_SESSION)) {
   include "connection.php";
   session_start();
-  $sql="select STICKER_COLOR, STICKER_COLOR_TOL, REF_COLOR, REF_COLOR_TOL, ANGLE_TOL from SETTING
-        where ACCOUNT='ADMIN' order by ID desc limit 1";
+  $sql="select PRODUCT, STICKER_COLOR, STICKER_COLOR_TOL, STICKER_AREA_INV,  REF_COLOR, REF_COLOR_TOL,
+          REF_AREA_INV, ANGLE_TOL, REF_ANGLE_COMPARE from SETTING
+        where ACCOUNT='ADMIN' order by ID desc limit 1"; 
   // echo $sql;
   $result = $conn->query($sql);
     while($row = $result->fetch_assoc()) {
+        $product=$row["PRODUCT"];
         $stickerColor=$row["STICKER_COLOR"];
         $stickerColorTol=$row["STICKER_COLOR_TOL"];
+        $stickerAreaInv=$row["STICKER_AREA_INV"];
+       
         $refColor=$row["REF_COLOR"];
         $refColorTol=$row["REF_COLOR_TOL"];
+        $refAreaInv=$row["REF_AREA_INV"];
         $angleTol=$row["ANGLE_TOL"];
+        $refAngleCompare=$row["REF_ANGLE_COMPARE"];
+        // echo "INDEX[20]: ". $stickerAreaInv . "," . $refAreaInv;
     } 
+    $_SESSION["product"]=$product;
     $_SESSION["sticker-color"]=$stickerColor;
     $_SESSION["sticker-color-tol"]=$stickerColorTol;
+    $_SESSION["sticker-area-inv"]=$stickerAreaInv;
     $_SESSION["ref-color"]=$refColor;
     $_SESSION["ref-color-tol"]=$refColorTol;
+    $_SESSION["ref-area-inv"]=$refAreaInv;
     $_SESSION["angle-tol"]=$angleTol;
-} else {
-    $stickerColor=$_SESSION["STICKER_COLOR"];
-    $stickerColorTol=$_SESSION["STICKER_COLOR_TOL"];
-    $refColor=$_SESSION["REF_COLOR"];
-    $refColorTol=$_SESSION["REF_COLOR_TOL"];
-    $angleTol=$_SESSION["ANGLE_TOL"];
-  }
+    $_SESSION["ref-angle-compare"]=$refAngleCompare;
 
+} else {
+
+    $stickerColor=$_SESSION["sticker-color"];
+    $stickerColorTol=$_SESSION["sticker-color-tol"];
+    $stickerAreaInv=$_SESSION["sticker-area-inv"];
+    $refColor=$_SESSION["ref-color"];
+    $refColorTol=$_SESSION["ref-color-tol"];
+    $refAreaInv=$_SESSION["ref-area-inv"];
+    $angleTol=$_SESSION["angle-tol"];
+    $refAngleCompare=$_SESSION["ref-angle-compare"];
+  }
+  // echo $stickerAreaInv . "," . $refAreaInv;
+  $product=$_SESSION["product"];
+  $stickerAreaInvArr=json_decode($stickerAreaInv,true);
+  $refAreaInvArr=json_decode($refAreaInv, true);
+  $xStickerStart=$stickerAreaInvArr["xStart"];
+  $yStickerStart=$stickerAreaInvArr["yStart"];
+  $xStickerEnd=$stickerAreaInvArr["xEnd"];
+  $yStickerEnd=$stickerAreaInvArr["yEnd"];
+
+  $xRefStart=$refAreaInvArr["xStart"];;
+  $yRefStart=$refAreaInvArr["yStart"];
+  $xRefEnd=$refAreaInvArr["xEnd"];
+  $yRefEnd=$refAreaInvArr["yEnd"];
 ?>
 
 <!doctype html>
@@ -68,30 +96,72 @@ if (empty(session_id()) || !isset($_SESSION)) {
                   <form  method="POST" id="setting_form">
                   <div class="table">
                     <table>
-                     
+                      <tr><th colspan="3"><h4><strong>Pengaturan</strong></h4><th><tr>
                       <tr>
-                        <td><input class="form-check-input ms-2" value=0 type="radio" name="radioWarna" id="radioWarna0" checked></td>
-                        <td><label for="lblStickerColor" class="form-control">Warna Stiker</label></td>
+                        <td colspan="2"><label for="lblProduct" class="form-control">Produk</label></td>
+                        <td><select id="selProduct" name="selProduct" class="form-select" aria-label="Default select example" style="text-align:right;">
+                                <option value="Coolant" selected>Coolant</option>
+                                <option value="Clink">Clink</option>
+                              </select></td>
+                      </tr>
+                      <tr id="trStickerColor">    
+                        <td ><label for="lblStickerColor" id="idLblStickerColor" class="form-control">Warna Stiker</label></td>
+                        <td "><input class="form-check-input ms-2" value=0 type="radio" name="radioColor" id="radioColor0" checked></td>
                         <td><input id="iStickerColor" hidden name="iStickerColor" type="text" value="<?=$stickerColor?>" class="form-control" style="text-align: right;">             
                         <div id="divStickerColor" style="text-align: right;"><?=$stickerColor?><span style="display:inline-block;width:14px;height:14px;background:<?=$stickerColor?> ;border:1px solid #000;vertical-align:middle;"></span></div></td>
                       </tr>
                       <tr>
-                        <td colspan="2"><label for="lTolWarnaSticker" class="form-control">Toleransi Warna Stiker</label></td>
+                        <td colspan="2"><label for="lblStickerColorTol" class="form-control">Toleransi Warna Stiker</label></td>
                         <td><input id="iStickerColorTol" name="iStickerColorTol" type="text" class="form-control" style="text-align: right;" value="<?=$stickerColorTol?>"></td>
                       </tr>
-                      <tr>
-                        <td><input class="form-check-input ms-2" value=0 type="radio" name="radioWarna" id="radioWarna1"></td>
-                        <td><label for="lblRefColor" class="form-control">Warna Acuan</label></td>
-                        <td><input id="iRefColor" hidden name="iRefColor" type="text" value="<?=$refColor?>" class="form-control" style="text-align: right;">                
-                          <div id="divRefColor" style="text-align: right;"><?=$refColor?><span style="display:inline-block;width:14px;height:14px;background:<?=$refColor?>;border:1px solid #000;vertical-align:middle;"></span></div></td>
+                      <tr id="trStickerAreaInv">         
+                        <td ><label for="lblStickerAreaInv" class="form-control">Area Investigasi Sticker</label></td>
+                        <td><input class="form-check-input ms-2" value=0 type="radio" name="radioColor" id="radioColor1"></td>
+                        <td><input id="iStickerAreaInv" hidden name="iStickerAreaInv" type="text" value='<?=$stickerAreaInv?>' class="form-control" style="text-align: right;">                
+                        <div id="divStickerAreaInv" style="text-align: right;">
+                          <?php echo "rect (" . $xStickerStart . "," .
+                                                $yStickerStart . "," . 
+                                                $xStickerEnd . "," .
+                                                $yStickerEnd . ")";
+                          ?> 
+                        </div></td>
                       </tr>
-                       <tr>
+                      <tr>
                         <td colspan="2"><label for="lRefColorTol" class="form-control">Toleransi Warna Acuan</label></td>
                         <td><input id="iRefColorTol" name="iRefColorTol" class="form-control" style="text-align: right;" value=<?=$refColorTol?>></td>
                       </tr>
+                      <tr id="trRefColor">     
+                        <td><label for="lblRefColor" class="form-control">Warna Acuan</label></td>
+                        <td><input class="form-check-input ms-2" value=0 type="radio" name="radioColor" id="radioColor2"></td>
+                        <td><input id="iRefColor" hidden name="iRefColor" type="text" value="<?=$refColor?>" class="form-control" style="text-align: right;">                
+                          <div id="divRefColor" style="text-align: right;"><?=$refColor?><span style="display:inline-block;width:14px;height:14px;background:<?=$refColor?>;border:1px solid #000;vertical-align:middle;"></span></div></td>
+                      </tr>
+                       <tr id="trRefAreaInv">
+                        <td ><label for="lblRefAreaInv" class="form-control">Area Investigasi Acuan</label></td>
+                        <td><input class="form-check-input ms-2" value=0 type="radio" name="radioColor" id="radioColor3"></td>
+                        <td><input id="iRefAreaInv" hidden name="iRefAreaInv" type="text" value='<?=$refAreaInv?>' class="form-control" style="text-align: right;">                
+                        <div id="divRefAreaInv" style="text-align: right;">
+                             <?php echo "rect (" . $xRefStart . "," .
+                                                $yRefStart . "," . 
+                                                $xRefEnd . "," .
+                                                $yRefEnd . ")";
+                          ?> 
+                          
+                          </div></td>
+                      </tr>
                        <tr>
-                        <td colspan="2"><label class="form-control" >Toleransi Sudut</label></td>
+                        <td colspan="2"><label class="form-control" >Toleransi perbedaan Sudut (&deg;)</label></td>
                         <td ><input id="iAngleTol" name="iAngleTol" class="form-control" style="text-align: right;" value=<?=$angleTol?>></td>
+                      </tr>
+                      <tr>
+                        <td colspan="2"><label class="form-control" >Perbandingan Sudut Acuan</label></td>
+                        <td > <select id="selRefAngleCompare" name="selRefAngleCompare" class="form-select" aria-label="Default select example" style="text-align:right;">
+                                <option value=0 selected>0&deg;</option>
+                                <option value=60>60&deg;</option>
+                                <option value=90>90&deg;</option>
+                                <option value=120>120&deg;</option>
+                              </select>
+                        </td>
                       </tr>
                     </table>
                   </div>
@@ -105,9 +175,9 @@ if (empty(session_id()) || !isset($_SESSION)) {
             </div>
        </div>
         <ul class="pagination">
-            <li class="page-item disabled" id="liprev"><a class="page-link" href="javascript:void(0)" onclick="prev()">Previous</a></li>
-            <li class="page-item disabled" id="liprev"><a class="page-link" href="javascript:void(0)" onclick="prev()">Process</a></li>
-            <li class="page-item" id="linext"><a class="page-link" href="javascript:void(0)" onclick="next()">Next</a></li>
+            <li class="page-item disabled" id="liPrev"><a class="page-link" href="javascript:void(0)" onclick="prev()">Previous</a></li>
+            <li class="page-item disabled" id="liProcess"><a class="page-link" href="javascript:void(0)" onclick="prev()">Process</a></li>
+            <li class="page-item disabled" id="liNext"><a class="page-link" href="javascript:void(0)" onclick="next()">Next</a></li>
         </ul>
         <!-- <div id="info">Klik bagian mana saja pada gambar untuk melihat data pixel...</div> -->
       </div>
@@ -148,12 +218,7 @@ if (empty(session_id()) || !isset($_SESSION)) {
         filenames.push(file.name);
         console.log(file.name); // Menampilkan nama file
       }
-      // try {
-      //   await next();
-      // } catch (err) {
-      //   console.error("Terjadi kesalahan saat memproses gambar:", err);
-      // }
-
+      $("#liNext").removeClass("disabled");
           
     });  
 
@@ -191,29 +256,30 @@ if (empty(session_id()) || !isset($_SESSION)) {
         // <strong>Koordinat:</strong> X = ${x}, Y = ${y} <br>
         // <strong>RGB:</strong> rgb(${r}, ${g}, ${b}) | <strong>Alpha:</strong> ${a} <br>
         // <strong>HEX:</strong> ${hex} <span style="display:inline-block;width:14px;height:14px;background:${hex};border:1px solid #000;vertical-align:middle;"></span>`;
-        if ($('#radioWarna0').is(':checked')) {
+        if ($('#radioColor0').is(':checked')) {
             $("#iStickerColor").val(`${hex}`).trigger("change");
-            document.getElementById('divStickerColor').innerHTML=`${hex}<span style="display:inline-block;width:14px;height:14px;background:${hex};border:1px solid #000;vertical-align:middle;"></span>`;
+            $('#divStickerColor').html(`${hex}<span style="display:inline-block;width:14px;height:14px;background:${hex};border:1px solid #000;vertical-align:middle;"></span>`);
         
-          } else {
+        } 
+        if ($('#radioColor2').is(':checked')) {
             $("#iRefColor").val(`${hex}`).trigger("change");
-            document.getElementById('divRefColor').innerHTML=`${hex}<span style="display:inline-block;width:14px;height:14px;background:${hex};border:1px solid #000;vertical-align:middle;"></span>`;
+            $('#divRefColor').html(`${hex}<span style="display:inline-block;width:14px;height:14px;background:${hex};border:1px solid #000;vertical-align:middle;"></span>`);
         }
        
       });
         
-   
+       
    
     function prev() {
         // alert (filenames[i]);
        
         if (i==0) {
-           $("#liprev").addClass("disabled");         
+           $("#liPrev").addClass("disabled");         
         } else {
-            $("#linext").removeClass("disabled");
+            $("#liNext").removeClass("disabled");
         }
        
-        $("#linext").removeClass("disabled");
+        $("#liNext").removeClass("disabled");
         $("#lblGambar").html(filenames[i]);
         i--;
       };
@@ -224,7 +290,7 @@ if (empty(session_id()) || !isset($_SESSION)) {
   // Cegah indeks melebihi batas array filenames
   if (i >= filenames.length) {
     i = filenames.length;
-    $("#linext").addClass("disabled");
+    $("#liNext").addClass("disabled");
     return;
   }
 
@@ -236,15 +302,15 @@ if (empty(session_id()) || !isset($_SESSION)) {
 
   // Atur status tombol prev / next
   if (i <= 0) {
-    $("#liprev").addClass("disabled");
+    $("#liPrev").addClass("disabled");
   } else {
-    $("#liprev").removeClass("disabled");
+    $("#liPrev").removeClass("disabled");
   }
 
   if (i >= filenames.length - 1 || i === 5) {
-    $("#linext").addClass("disabled");
+    $("#liNext").addClass("disabled");
   } else {
-    $("#linext").removeClass("disabled");
+    $("#liNext").removeClass("disabled");
   }
   i++;
 }
@@ -477,26 +543,57 @@ $("#iStickerColor").on("change", function() {
   console.log("Nilai baru warna sticker: ", $(this).val());
   $("#saveBtn").prop("disabled", false); //sama dengan removeAttr
 });
-
+$("#iStickerColorTol").on("change", function() {
+  console.log("Nilai baru toleransi warna: ", $(this).val());
+   $("#saveBtn").prop("disabled", false);
+});
+$("#iStickerAreaInv").on("change", function() {
+  //  alert("TD CHECKED");
+    $("#saveBtn").prop("disabled", false); //sama dengan removeAttr
+});
 
 $("#iRefColor").on("change", function() {
   console.log("Nilai baru warna acuan: ", $(this).val());
-   $("#saveBtn").prop("enabled", true);
+   $("#saveBtn").prop("disabled", false);
 });
 
-$("#iStickerColorTol").on("change", function() {
-  console.log("Nilai baru warna acuan: ", $(this).val());
-   $("#saveBtn").prop("enabled", true);
-});
 
+
+$("#iRefAreaInv").on("change", function() {
+  // console.log("Nilai baru warna acuan: ", $(this).val());
+   $("#saveBtn").prop("disabled", false);
+});
 $("#iRefColorTol").on("change", function() {
   console.log("Nilai baru warna acuan: ", $(this).val());
-   $("#saveBtn").prop("enabled", true);
+   $("#saveBtn").prop("disabled", false);
+});
+
+$("#iAngleTol").on("change", function() {
+  // console.log("Nilai baru warna acuan: ", $(this).val());
+   $("#saveBtn").prop("disabled", false);
 });
 
 
 
 
+$("#trStickerColor").on("click", function() {
+  //  alert("TD CHECKED");
+   $('#radioColor0').prop('checked', true);
+});
+
+
+$("#trStickerAreaInv").on("click", function() {
+  //  alert("TD CHECKED");
+   $('#radioColor1').prop('checked', true);
+});
+$("#trRefColor").on("click", function() {
+  //  alert("TD CHECKED");
+   $('#radioColor2').prop('checked', true);
+});
+$("#trRefAreaInv").on("click", function() {
+  //  alert("TD CHECKED");
+   $('#radioColor3').prop('checked', true);
+});
 // let fileHandle = null;
 
 // async function pickFileTxt() {
@@ -552,6 +649,122 @@ $("#iRefColorTol").on("change", function() {
 // // Pemanggilan pertama dan kedua akan menumpuk isinya
 // appendAndDownloadTxt("Baris pertama");
 // appendAndDownloadTxt("Baris kedua");
+
+// const canvas = document.getElementById('kanvas');
+// const ctx = canvas.getContext('2d');
+
+let isDrawing = false;
+let xStart = 0, yStart = 0;
+let xEnd = 0, yEnd = 0;
+
+let savedImageData = null;
+let dashOffset = 0;
+let animationId = null;
+
+function drawSelection() {
+  if (!savedImageData) return;
+
+  ctx.putImageData(savedImageData, 0, 0);
+
+  const x = Math.min(xStart, xEnd);
+  const y = Math.min(yStart, yEnd);
+  const w = Math.abs(xEnd - xStart);
+  const h = Math.abs(yEnd - yStart);
+
+  if (w === 0 || h === 0) return;
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(0, 123, 255, 0.08)';
+  ctx.fillRect(x, y, w, h);
+
+  ctx.lineWidth = 1;
+
+  // Lapisan putih solid
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#ffffff';
+  ctx.strokeRect(x, y, w, h);
+
+  // Lapisan hitam putus-putus berjalan
+  ctx.setLineDash([6, 4]);
+  ctx.lineDashOffset = -dashOffset;
+  ctx.strokeStyle = '#000000';
+  ctx.strokeRect(x, y, w, h);
+  ctx.restore();
+}
+
+function animate() {
+  dashOffset = (dashOffset + 0.5) % 10;
+  drawSelection();
+  animationId = requestAnimationFrame(animate);
+}
+
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: e.clientX - rect.left,
+    y: e.clientY - rect.top
+  };
+}
+
+canvas.addEventListener('mousedown', (e) => {
+  if (animationId) {
+    cancelAnimationFrame(animationId);
+    animationId = null;
+  }
+
+  if (savedImageData) {
+    ctx.putImageData(savedImageData, 0, 0);
+  } else {
+    savedImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  }
+
+  const pos = getCanvasPos(e);
+  xStart = xEnd = pos.x;
+  yStart = yEnd = pos.y;
+  isDrawing = true;
+
+  animationId = requestAnimationFrame(animate);
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  if (!isDrawing) return;
+  const pos = getCanvasPos(e);
+  xEnd = pos.x;
+  yEnd = pos.y;
+});
+
+canvas.addEventListener('mouseup', (e) => {
+  if (!isDrawing) return;
+  isDrawing = false;
+
+  const pos = getCanvasPos(e);
+  xEnd = pos.x;
+  yEnd = pos.y;
+
+  // Jika hanya diklik tanpa drag, hentikan animasi & kembalikan canvas
+  if (xStart === xEnd || yStart === yEnd) {
+    cancelAnimationFrame(animationId);
+    animationId = null;
+    ctx.putImageData(savedImageData, 0, 0);
+    return;
+  }
+
+  console.log('Titik:', { xStart, yStart, xEnd, yEnd });
+  
+ 
+
+  if ($('#radioColor1').is(':checked')) {
+            $("#iStickerAreaInv").val(`{"xStart":${Math.round(xStart)},"yStart":${Math.round(yStart)},"xEnd":${Math.round(xEnd)},"yEnd":${Math.round(yEnd)}}`).trigger("change");
+            $('#divStickerAreaInv').html(`rect(${Math.round(xStart)},${Math.round(yStart)},${Math.round(xEnd)},${Math.round(yEnd)})`);
+        
+        } 
+        if ($('#radioColor3').is(':checked')) {
+            $("#iRefAreaInv").val(`{"xStart":${Math.round(xStart)},"yStart":${Math.round(yStart)},"xEnd":${Math.round(xEnd)},"yEnd":${Math.round(yEnd)}}`).trigger("change");
+            $('#divRefAreaInv').html(`rect(${Math.round(xStart)},${Math.round(yStart)},${Math.round(xEnd)},${Math.round(yEnd)})`);
+        }
+
+});
+
 
  </script>
   
