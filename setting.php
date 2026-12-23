@@ -13,7 +13,7 @@
     $refAreaPos=$_POST["selRefAreaPos"];
 
     $angleTol=(int) $_POST["iAngleTol"];
-    $refAngleCompare=$_POST["selRefAngleCompare"];
+    $refAngleCompare=$_POST["iRefAngleCompare"];
     $insertSetting="insert into setting (PRODUCT, 
         STICKER_COLOR, STICKER_COLOR_TOL, STICKER_AREA_INV, STICKER_AREA_POS,
         REF_COLOR, REF_COLOR_TOL, REF_AREA_INV, REF_AREA_POS,

@@ -55,20 +55,24 @@ if (empty(session_id()) || !isset($_SESSION)) {
 
     $angleTol=$_SESSION["angle-tol"];
     $refAngleCompare=$_SESSION["ref-angle-compare"];
-  }
-  // echo $stickerAreaInv . "," . $refAreaInv;
-  $product=$_SESSION["product"];
-  $stickerAreaInvArr=json_decode($stickerAreaInv,true);
-  $refAreaInvArr=json_decode($refAreaInv, true);
-  $xStickerStart=$stickerAreaInvArr["xStart"];
-  $yStickerStart=$stickerAreaInvArr["yStart"];
-  $xStickerEnd=$stickerAreaInvArr["xEnd"];
-  $yStickerEnd=$stickerAreaInvArr["yEnd"];
+}
+// echo $stickerAreaInv . "," . $refAreaInv;
+$product=$_SESSION["product"];
+$stickerAreaInvArr=json_decode($stickerAreaInv,true);
+$refAreaInvArr=json_decode($refAreaInv, true);
+$xStickerStart=$stickerAreaInvArr["xStart"];
+$yStickerStart=$stickerAreaInvArr["yStart"];
+$xStickerEnd=$stickerAreaInvArr["xEnd"];
+$yStickerEnd=$stickerAreaInvArr["yEnd"];
 
-  $xRefStart=$refAreaInvArr["xStart"];
-  $yRefStart=$refAreaInvArr["yStart"];
-  $xRefEnd=$refAreaInvArr["xEnd"];
-  $yRefEnd=$refAreaInvArr["yEnd"];
+$xRefStart=$refAreaInvArr["xStart"];
+$yRefStart=$refAreaInvArr["yStart"];
+$xRefEnd=$refAreaInvArr["xEnd"];
+$yRefEnd=$refAreaInvArr["yEnd"];
+
+
+
+
 ?>
 
 <!doctype html>
@@ -78,20 +82,22 @@ if (empty(session_id()) || !isset($_SESSION)) {
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-      <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
+     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
       <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
    </head>
     <style>
-         canvas {
-            border: 1px solid #333;
-            cursor: crosshair;
-         }
-         #info {
-            font-family: monospace;
-            margin-top: 10px;
-            font-size: 16px;
-         }
-      </style>
+      .canvas-wrapper {
+        width: 400px;       /* batas lebar area lihat */
+        height: 300px;      /* batas tinggi area lihat */
+        overflow: auto;     /* memunculkan scrollbar jika canvas lebih besar */
+        border: 1px solid #ccc;
+      }
+
+      #previewCanvas {
+        display: block;     /* hindari celah baseline bawaan */
+        /* JANGAN pasang max-width: 100% di sini kalau ingin memicu scroll horizontal */
+      }
+</style>
    <body>
       <h2>Sticker Checker</h2>
      
@@ -155,21 +161,29 @@ if (empty(session_id()) || !isset($_SESSION)) {
 
             <div class="tab-pane fade show active" id="profile-tab-pane" role="tabpanel" aria-labelledby="profile-tab" tabindex="0">             
                <div class="container-fluid mt-3">
-                 <div class="row">                     
-                    <div class="col-12 col-lg-8" style="overflow-x:auto;">
-                        <input type="file" id="fileInput"/><br>
-                        <canvas id="kanvasSetting"></canvas> 
-                    </div> 
+                 <div class="row"> 
+                    <form id="uploadForm" method="POST" name="uploadForm" enctype="multipart/form-data">
+                        <input type="file" class="form-control" id="iFilePicture" name="file_image" accept="image/*,.zip" />
+                    </div>
+                    <div class="col-4">
+                        <button type="button" class= "btn btn-primary" id="uploadBtn"/>Upload</button>
+                        <p id="status"></p>
+                    </div>
+                    </form>
+                  <div class="row">  
+                      <div class="col-12 col-lg-8">  
+                            <canvas id="kanvasSetting" width="1200" height="900" style="overflow:scroll;"></canvas> 
+                      </div> 
                   
                     <div class="col-12 col-lg-4" >
-                       <form  method="POST" id="setting_form">
+                       <form  method="POST" id="settingForm">
                           <div class="table-responsive">
                             <table id="tblSetting" class="table text-secondary">
                               <tr><th><h4><strong>Pengaturan</strong></h4></th>
                                   <th colspan="2">
                                       <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" role="switch" id="switchSetting" checked>
-                                        <label id="lblSetting" class="form-check-label" for="switchCheckDefault">lock</label>
+                                        <label hidden id="lblSetting" class="form-check-label" for="switchCheckDefault">lock</label>
                                       </div>
                                   </th>
                               </tr>
@@ -184,7 +198,7 @@ if (empty(session_id()) || !isset($_SESSION)) {
                               <tr id="trStickerColor">    
                                 <td ><label for="lblStickerColor" id="idLblStickerColor" class="form-control">Warna Stiker</label></td>
                                 <td><input class="form-check-input ms-2" value=0 type="radio" name="radioSetting" id="radioSetting0"  disabled></td>
-                                <td><input id="iStickerColor" hidden name="iStickerColor" type="text" value="<?=$stickerColor?>" class="form-control" style="text-align: right;">             
+                                <td><input id="iStickerColor" name="iStickerColor" type="text" value="<?=$stickerColor?>" class="form-control" style="text-align: right;">             
                                 <div id="divStickerColor" style="text-align: right;"><?=$stickerColor?><span style="display:inline-block;width:14px;height:14px;background:<?=$stickerColor?> ;border:1px solid #000;vertical-align:middle;"></span></div></td>
                               </tr>
                               <tr>
@@ -218,7 +232,7 @@ if (empty(session_id()) || !isset($_SESSION)) {
                               <tr id="trRefColor">     
                                 <td><label for="lblRefColor" class="form-control">Warna Acuan</label></td>
                                 <td><input class="form-check-input ms-2" value=0 type="radio" name="radioSetting" id="radioSetting2"></td>
-                                <td><input id="iRefColor" hidden name="iRefColor" type="text" value="<?=$refColor?>" class="form-control" style="text-align: right;">                
+                                <td><input id="iRefColor" name="iRefColor" type="text" value="<?=$refColor?>" class="form-control" style="text-align: right;">                
                                   <div id="divRefColor" style="text-align: right;"><?=$refColor?><span style="display:inline-block;width:14px;height:14px;background:<?=$refColor?>;border:1px solid #000;vertical-align:middle;"></span></div></td>
                               </tr>
                               <tr>              
@@ -263,7 +277,7 @@ if (empty(session_id()) || !isset($_SESSION)) {
                                         <option id="oSelRefAngleCompare90" value=90>90&deg;</option>
                                         <option id="oSelRefAngleCompare120" value=120>120&deg;</option>
                                       </select>
-                                      <input disabled id="iRefAngleCompare" name="iRefAngleCompare" type="text" class="form-control" value=0 style="text-align:right;">
+                                      <input disabled id="iRefAngleCompare" name="iRefAngleCompare" type="text" class="form-control" value=<?=$refAngleCompare?> style="text-align:right;">
                                 </td>
                               </tr>
                             </table>
@@ -287,8 +301,8 @@ if (empty(session_id()) || !isset($_SESSION)) {
 </body>
 </html>
 
-
-   <script>
+<script>
+  
     // const hx="#F6EDE8";   
     var i=0;
     var filenames=[];
@@ -301,6 +315,7 @@ if (empty(session_id()) || !isset($_SESSION)) {
     const angleTol=<?=$angleTol?>;
     const refAngleCompare=<?=$refAngleCompare?>;
     let   drawMode="dash";
+    
     
   //  console.log(`INDEX[283]: Posisi Sticker Area Investigasi= ${stickerAreaPos}, Posisi Sticker Area Investigasi=  ${refAreaPos}`);
    $(document).ready(function(){
@@ -408,14 +423,14 @@ if (empty(session_id()) || !isset($_SESSION)) {
  
     document.querySelector('#kanvas').onclick = e => console.log(`X: ${e.offsetX}, Y: ${e.offsetY}`);
    
-    canvas.addEventListener("click", (e) => {
+    canvasSetting.addEventListener("click", (e) => {
             // 1. Mendapatkan koordinat X dan Y yang presisi
-            const rect = canvas.getBoundingClientRect();
+            const rect = canvasSetting.getBoundingClientRect();
             const x = Math.floor(e.clientX - rect.left);
             const y = Math.floor(e.clientY - rect.top);
 
             // 2. Mendapatkan data warna RGBA pada pixel tersebut
-            const pixel = ctx.getImageData(x, y, 1, 1).data;
+            const pixel = ctxSetting.getImageData(x, y, 1, 1).data;
             const r = pixel[0];
             const g = pixel[1];
             const b = pixel[2];
@@ -442,10 +457,7 @@ if (empty(session_id()) || !isset($_SESSION)) {
             $("#iRefColor").val(`${hex}`).trigger("change");
             $('#divRefColor').html(`${hex}<span style="display:inline-block;width:14px;height:14px;background:${hex};border:1px solid #000;vertical-align:middle;"></span>`);
         }
-        if ($('#radioSetting4').is(':checked') && !$('#switchSetting').is(':checked')) {
-            $("#iRefAngleCompare").val(`${hex}`).trigger("change");
-            $('#divRefColor').html(`${hex}<span style="display:inline-block;width:14px;height:14px;background:${hex};border:1px solid #000;vertical-align:middle;"></span>`);
-        }
+       
        
       });
         
@@ -759,7 +771,7 @@ function sudut() {
       ctx.lineTo(xKananStickerPrev, yKananStickerPrev);
       ctx.stroke();
 
-
+      recordSolidLineAndUpdateInput(xKiriStickerPprev, yKiriStickerPrev, xKananStickerPrev, yKananStickerPrev);
 
     ctx.strokeStyle = "yellow";
     ctx.lineWidth = 1;
@@ -778,6 +790,9 @@ function sudut() {
       ctx.moveTo(xKiriRefPrev, yKiriRefPrev);
       ctx.lineTo(xKananRefPrev, yKananRefPrev);
       ctx.stroke();
+      sudutSetting=parseFloat($("#iRefAngleCompare").val());
+      derajat= Math.abs(recordSolidLineAndUpdateInput(xKiriRefPrev,yKiriRefPrev,xKananRefPrev,yKananRefPrev)-sudutSetting);
+
 
       ctx.strokeStyle = "white";
       ctx.lineWidth = 1;
@@ -788,10 +803,6 @@ function sudut() {
        ctx.lineTo(canvas.width, 0);
       ctx.stroke();
 
-
-      const dx = xKananStickerPrev - xKiriStickerPrev;
-      const dy = yKananStickerPrev - yKiriStickerPrev;
-      const derajat = (Math.atan2(Math.abs(dy), Math.abs(dx)) * 180) / Math.PI;
 
       let status = "OK";
       const batasSudut = parseFloat($("#iAngleTol").val());
@@ -808,28 +819,77 @@ function sudut() {
       reject(new Error(pesanError));
     };
   });
+ 
 }
 
- async function prosesDanTampilkan() {
-  // Tunggu hingga pemrosesan gambar & perhitungan sudut selesai
-        const [nilaiAngleTol, statusSudut] = await sudut();
+const inputElSetting = document.getElementById("iFilePicture");
 
-        const sudutBulat = nilaiAngleTol.toFixed(2);
-        const namaFile = filenames[i];
+const statusElSetting = document.getElementById("status");
 
-        // 1. Tampilkan hasil ke elemen HTML
-        $("#hasilSudut").text(`Sudut: ${sudutBulat}° — Status: ${statusSudut}`);
+let currentSettingObjectUrl = null;
 
-        // 2. Tambahkan baris baru ke tabel menggunakan jQuery
-        const $tr = $("<tr></tr>");
-        $tr.append($("<td></td>").text(`${i+1}`));
-        $tr.append($("<td></td>").html(`<a href="http://localhost/scanning/GAMBAR/${filenames[i]}">${filenames[i]}</a>`));
-        $tr.append($("<td></td>").text(`${sudutBulat}°`));
-        $tr.append($("<td></td>").text(`${statusSudut}`));
-        $("#tblRekap tbody").append($tr);
-       
-}
+// 1. Tampilkan preview gambar ke canvas saat file dipilih
+inputElSetting.addEventListener("change", function () {
+  const file = this.files?.[0];
+  ctxSetting.clearRect(0, 0, canvasSetting.width, canvasSetting.height);
 
+  if (!file) return;
+
+  // Jika bukan gambar (misal .zip), lewati drawImage
+  if (!file.type.startsWith("image/")) {
+    statusElSetting.textContent = `File non-gambar dipilih: ${file.name}`;
+    return;
+  }
+
+  if (currentSettingObjectUrl) {
+    URL.revokeObjectURL(currentSettingObjectUrl);
+  }
+  currentSettingObjectUrl = URL.createObjectURL(file);
+
+  const imgSetting = new Image();
+  imgSetting.onload = function () {
+    // Hitung skala agar proporsional (object-fit: contain)
+    const scale = Math.min(canvasSetting.width/ imgSetting.width, canvasSetting.height / imgSetting.height);
+    const drawW = imgSetting.width * scale;
+    const drawH = imgSetting.height * scale;
+    const offsetX = (canvasSetting.width - drawW) / 2;
+    const offsetY = (canvasSetting.height - drawH) / 2;
+
+    ctxSetting.clearRect(0, 0, canvasSetting.width, canvasSetting.height);
+    ctxSetting.drawImage(imgSetting, offsetX, offsetY, drawW, drawH);
+    URL.revokeObjectURL(currentSettingObjectUrl);
+    currentSettingObjectUrl = null;
+  };
+  imgSetting.src = currentSettingObjectUrl;
+});
+
+
+$("#uploadBtn").on("click", function () {
+  const file = inputElSetting.files?.[0];
+  if (!file) {
+    alert("Pilih file terlebih dahulu.");
+    return;
+  }
+
+  const formData = new FormData(document.getElementById("uploadForm"));
+
+  $.ajax({
+    url: "upload.php",
+    type: "POST",
+    data: formData,
+    processData: false,
+    contentType: false,
+    cache: false,
+    success: function (data) {
+      console.log(data);
+      alert("INDEX[440]: upload your file was successfully");
+    },
+    error: function (xhr) {
+      console.error(xhr.responseText);
+      alert("Upload gagal: " + xhr.responseText);
+    }
+  });
+});
           
 
 // Cara memanggilnya:
@@ -840,11 +900,12 @@ $('#saveBtn').on('click', function() {
     $.ajax({
         url: "setting.php",  
         type: "POST",
-        data: $('#setting_form').serialize(),
+        data: $('#settingForm').serialize(),
         cache: false,
         success: function(data) {
                 console.log(data);                
                 alert("INDEX[440]: Setting was saved successfully");
+                $("#switchSetting").prop('checked',true);
         }
     })
     
@@ -860,7 +921,7 @@ $('#saveBtn').on('click', function() {
 $(function () {
   $(document).on("change", "#switchSetting", function () {
     const isChecked = $(this).is(":checked");
-    $("#lblSetting").text(isChecked ? "locked" : "unlocked");
+    // $("#lblSetting").text(isChecked ? "locked" : "unlocked");
     $("#radioSetting0").prop("disabled", isChecked);
     $("#radioSetting0").prop("checked", !isChecked);
     $("#radioSetting1").prop("disabled", isChecked);
@@ -930,6 +991,13 @@ $("#selRefAreaPos").on("change", function() {
   // console.log("Nilai baru warna acuan: ", $(this).val());
    $("#saveBtn").prop("disabled", false);
 });
+
+
+$("#iRefAngleCompare").on("change", function() {
+  // console.log("Nilai baru warna acuan: ", $(this).val());
+   $("#saveBtn").prop("disabled", false);
+});
+
 
 $("#iRefColorTol").on("change", function() {
   console.log("Nilai baru warna acuan: ", $(this).val());
@@ -1064,18 +1132,22 @@ function getCanvasSettingPos(e) {
 }
 
 
-$("#fileInput").on("change", function() {
+$("#uploadBtn").on("change", function() {
     const imgSetting = new Image();
-    imgSetting.src = "RC/rc1.jpeg";
-  //  alert($('#fileInput')[0].files[0]);
+    const file = $_SESSION["file-image"];
+   
+     if (!file) return;
+      // alert(file.name);
+   
     imgSetting.onload = () => {
       // Sesuaikan ukuran canvas dengan ukuran asli gambar (misal: 714x449)
       canvasSetting.width = imgSetting.width;
       canvasSetting.height = imgSetting.height;
       ctxSetting.drawImage(imgSetting, 0, 0);
     };
+    imgSetting.src = "" ;   //"RC/"+ file.name;
 
-});
+  });
 
 
 canvasSetting.addEventListener('mousedown', (e) => {
@@ -1168,9 +1240,18 @@ function recordSolidLineAndUpdateInput(x1, y1, x2, y2) {
 
   // Hitung sudut begitu minimal ada 2 garis solid
   if (solidLines.length === 2) {
-    const sudutSetting = getAngleBetweenTwoLinesDeg(solidLines[0], solidLines[1]);
-    $('#iRefAngleCompare').val(sudutSetting.toFixed(2)).trigger('change');
-    solidLines = [];
+    if (workMode="setting") {
+        const sudutSetting = getAngleBetweenTwoLinesDeg(solidLines[0], solidLines[1]);
+        $('#iRefAngleCompare').val(sudutSetting.toFixed(2)).trigger('change');
+        solidLines = [];
+    }
+     if (workMode="work") {
+        const sudutWork = getAngleBetweenTwoLinesDeg(solidLines[0], solidLines[1]);
+        solidLines = [];
+        return sudutWork;
+    }
+    
+
   }
 }
 
